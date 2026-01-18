@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.2/dist/mindar-image-aframe.prod.js"></script>
+
+    <script>
+        // --- 1. HOVER LOGIC (Bobs the tube up and down) ---
+        AFRAME.registerComponent('hover-movement', {
+            schema: { speed: {type: 'number', default: 2}, height: {type: 'number', default: 0.1} },
+            init: function() {
+                this.initialPos = this.el.object3D.position.y;
+                this.time = 0;
+            },
+            tick: function (time, timeDelta) {
+                if (!this.el.getAttribute('visible')) return;
+                this.time += timeDelta / 1000;
+                var newY = this.initialPos + Math.sin(this.time * this.data.speed) * this.data.height;
+                this.el.object3D.position.y = newY;
+            }
+        });
+
+        // --- 2. DIRECTOR LOGIC (Controls Flow & Audio) ---
+        AFRAME.registerComponent('signal-flow-controller', {
+            init: function() {
+                // Get Visual Elements
+                const target = document.querySelector('#signal-target');
+                const tube = document.querySelector('#tube-group');
+                const ingredients = document.querySelector('#ingredients-group');
+                const effect = document.querySelector('#energy-ring');
+                const mouth = document.querySelector('#mouth-group');
+                
+                // Get Audio Elements (ADDED THIS)
+                const introAudio = document.querySelector('#intro-sound');
+                const powerAudio = document.querySelector('#power-sound');
+                
+                // Wait for Box
+                target.addEventListener("targetFound", event => {
+                    console.log("Box Found!");
+                    
+                    // 0s: Tube Appears & Intro Audio Plays
+                    tube.setAttribute('visible', true);
+                    introAudio.play(); // <--- AUDIO PLAYING HERE
+
+                    // 2s: Ingredients Fly In
+                    setTimeout(() => {
+                        ingredients.setAttribute('visible', true);
+                        ingredients.emit('startFlyIn');
+                    }, 2000);
+
+                    // 3.5s: Energy Swirl & Power Audio Plays
+                    setTimeout(() => {
+                        effect.setAttribute('visible', true);
+                        powerAudio.play(); // <--- AUDIO PLAYING HERE
+                    }, 3500);
+
+                    // 7s: Swap to Mouth
+                    setTimeout(() => {
+                        tube.setAttribute('visible', false);
+                        ingredients.setAttribute('visible', false);
+                        effect.setAttribute('visible', false); 
+                        mouth.setAttribute('visible', true);
+                    }, 7000);
+                });
+            }
+        });
+    </script>
+</head>
+
+<body>
+    <a-scene mindar-image="imageTargetSrc: ./targets.mind;" color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+        
+        <a-assets>
+            <audio id="intro-sound" src="./intro.mp3"></audio>
+            <audio id="power-sound" src="./power.mp3"></audio>
+        </a-assets>
+
+        <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+        <a-entity id="signal-target" mindar-image-target="targetIndex: 0" signal-flow-controller>
+            
+            <a-entity id="tube-group" visible="false" hover-movement="speed: 3; height: 0.05">
+                <a-cylinder color="white" height="0.6" radius="0.15" position="0 0.3 0"></a-cylinder>
+                <a-cylinder color="blue" height="0.1" radius="0.15" position="0 0.65 0"></a-cylinder>
+                <a-text value="Signal" color="blue" align="center" position="0 0.3 0.16" scale="0.5 0.5 0.5"></a-text>
+            </a-entity>
+
+            <a-entity id="ingredients-group" position="-0.6 0.3 0" visible="false"
+                      animation="property: position; to: 0 0.3 0; dur: 1500; startEvents: startFlyIn">
+                <a-sphere color="#EADDCA" radius="0.1" position="0 0 0"></a-sphere>
+                <a-sphere color="#5D4037" radius="0.08" position="0.15 0.1 0"></a-sphere>
+            </a-entity>
+
+            <a-torus id="energy-ring" color="gold" radius="0.3" radius-tubular="0.02" position="0 0.3 0" rotation="90 0 0" visible="false">
+                <a-animation attribute="scale" to="1.2 1.2 1.2" direction="alternate" dur="500" repeat="indefinite"></a-animation>
+            </a-torus>
+
+            <a-entity id="mouth-group" visible="false" position="0 0.3 0">
+                <a-box color="#D32F2F" width="0.6" height="0.3" depth="0.1"></a-box>
+                <a-box color="white" width="0.4" height="0.1" depth="0.12" position="0 0 0"></a-box>
+                <a-text value="Clean & Fresh!" color="white" align="center" position="0 0.25 0"></a-text>
+            </a-entity>
+
+        </a-entity>
+    </a-scene>
+</body>
+</html>
